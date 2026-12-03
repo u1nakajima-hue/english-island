@@ -347,13 +347,19 @@
         var t = studyDayStr();
         if (!S.dayPlays || S.dayPlays.day !== t) S.dayPlays = { day: t, counts: {} };
       }
-      function playsLeft(cat){
+      function playKey(cat, lv){ return lv ? (cat + "-" + lv) : cat; }
+      function playLimit(cat, lv){ return lv ? 1 : DAILY_LIMIT; } /* おなじ むずかしさは 1日 1かいまで。lv なし（まちがいコース）は 1日 3かいまで */
+      function playsLeft(cat, lv){
         rollDayPlays();
-        return Math.max(0, DAILY_LIMIT - (S.dayPlays.counts[cat] || 0));
+        return Math.max(0, playLimit(cat, lv) - (S.dayPlays.counts[playKey(cat, lv)] || 0));
       }
-      function usePlay(cat){
+      function playsLeftCat(cat){
+        return playsLeft(cat, 1) + playsLeft(cat, 2) + playsLeft(cat, 3);
+      }
+      function usePlay(cat, lv){
         rollDayPlays();
-        S.dayPlays.counts[cat] = (S.dayPlays.counts[cat] || 0) + 1;
+        var k = playKey(cat, lv);
+        S.dayPlays.counts[k] = (S.dayPlays.counts[k] || 0) + 1;
         save();
       }
       function stageIdx(){
@@ -1319,11 +1325,11 @@
         var catBtns = [{ k:"mix", name:"おまかせミックス", desc:"ぜんぶから バランスよく" }].concat(
           Object.keys(CATS).map(function(k){ return { k:k, name:CATS[k].name, desc:CATS[k].desc }; })
         ).map(function(c){
-          return '<button class="btn ' + (selCat === c.k ? "btn-pink" : "btn-ghost") + '" onclick="pickCat(\'' + c.k + '\')">' + c.name + '<span class="sub">' + c.desc + '／今日 あと ' + playsLeft(c.k) + 'かい</span></button>';
+          return '<button class="btn ' + (selCat === c.k ? "btn-pink" : "btn-ghost") + '" onclick="pickCat(\'' + c.k + '\')">' + c.name + '<span class="sub">' + c.desc + '／今日 あと ' + playsLeftCat(c.k) + 'かい</span></button>';
         }).join("");
         var lvBtns = [1, 2, 3].map(function(lv){
           return '<button class="btn ' + (selLv === lv ? "btn-mint" : "btn-ghost") + '" onclick="pickLv(' + lv + ')">' + LVS[lv].name +
-            '<span class="sub">' + LVS[lv].desc + '／せいかい ' + LV_COINS[lv] + 'コイン</span></button>';
+            '<span class="sub">' + LVS[lv].desc + '／せいかい ' + LV_COINS[lv] + 'コイン／今日 あと ' + playsLeft(selCat, lv) + 'かい</span></button>';
         }).join("");
         var missCount = missedQuestions().length;
         app.innerHTML = headerHTML("renderHome()") +
@@ -1336,7 +1342,7 @@
           '<h2>むずかしさは？</h2><div class="stack">' + lvBtns + '</div>' +
           '<div style="height:18px"></div>' +
           '<button class="btn btn-gold" onclick="startSession()">▶ スタート（5もん）</button>' +
-          '<p class="small soft" style="margin-top:12px">おなじ しゅるいは 1日に 3かい まで できるよ（あさ 5じに リセットされるよ）。コインは せいかいする たびに もらえるよ。</p>';
+          '<p class="small soft" style="margin-top:12px">おなじ しゅるいは 1日に 3かい まで。おなじ むずかしさは 1回だけ（やさしい・ふつう・むずかしいを 1かいずつ）できるよ。あさ 5じに リセットされるよ。コインは せいかいする たびに もらえるよ。</p>';
         window.scrollTo(0, 0);
       }
       function pickCat(k){ selCat = k; sndPop(); renderStudyMenu(); }
@@ -1396,8 +1402,8 @@
       function startSession(){
         var pool = ALL_Q.filter(function(q){ return (selCat === "mix" || q.cat === selCat) && q.lv === selLv; });
         if (!pool.length) { openModal('<h2>もんだいが ないよ</h2><p>べつの むずかしさを えらんでね。</p><button class="btn btn-pink" onclick="closeModal()">とじる</button>'); return; }
-        if (playsLeft(selCat) <= 0) { openModal('<div style="font-size:2.2rem">🌙</div><h2>今日は もう 3かい やったよ</h2><p>この しゅるいは また あした（あさ 5じから） できるよ。べつの しゅるいを やってみよう！</p><button class="btn btn-pink" onclick="closeModal()">わかった！</button>'); return; }
-        usePlay(selCat);
+        if (playsLeft(selCat, selLv) <= 0) { openModal('<div style="font-size:2.2rem">🌙</div><h2>その むずかしさは 今日 もう やったよ</h2><p>おなじ しゅるいでも、べつの むずかしさなら できるよ。ぜんぶ やったら また あした（あさ 5じから）ね。</p><button class="btn btn-pink" onclick="closeModal()">わかった！</button>'); return; }
+        usePlay(selCat, selLv);
         shuffle(pool);
         pool.sort(function(a, b){ return (eligible(b.id) ? 1 : 0) - (eligible(a.id) ? 1 : 0); });
         var picked = pool.slice(0, 5);
@@ -1588,7 +1594,7 @@
           '<div class="card"><table class="stats"><tr><th>カテゴリ</th><th style="text-align:right">問題数</th><th style="text-align:right">正解</th><th style="text-align:right">正解率</th></tr>' + rows + '</table></div>' +
           '<hr class="divider">' +
           '<h2>このアプリについて（保護者の方へ）</h2>' +
-          '<p class="small">英検4級対策の学習アプリです。「やさしい」は英検5級の復習レベルから始まるよう設計しています。同じ問題でも、正解すれば毎回コインがもらえます。その代わり、カテゴリ（おまかせミックス・まちがいコースを含む）ごとに1日3回までしかスタートできず、回数は毎朝5時にリセットされます。単語と文法の一部は、語彙リストや文型から自動生成される問題で、開くたびに組み合わせが変わります。</p>' +
+          '<p class="small">英検4級対策の学習アプリです。「やさしい」は英検5級の復習レベルから始まるよう設計しています。同じ問題でも、正解すれば毎回コインがもらえます。その代わり、カテゴリ（おまかせミックス・まちがいコースを含む）ごとに1日3回まで、かつ同じ難易度は1日1回まで（やさしい・ふつう・むずかしいを1回ずつ）しかスタートできず、回数は毎朝5時にリセットされます。単語と文法の一部は、語彙リストや文型から自動生成される問題で、開くたびに組み合わせが変わります。</p>' +
           '<p class="small">「まちがいコース」は、この端末で一度でも間違えた問題だけを出題する復習コースです。間違えた回数が多い問題・最近間違えた問題が優先され、正解が続くと優先度が下がります。コインは通常コースより1問あたり+2枚多くもらえます（難易度により5／7／10枚）。1日3回までの回数制限は、まちがいコースにも適用されます。</p>' +
           '<p class="small">コイン・相棒の成長・学習記録は、この端末のブラウザ（localStorage）に自動保存されます（予備のコピーも同時に保存しています）。ただし、ブラウザのデータを消去した場合や、長い間開かなかった場合に、iPadの仕組みで消えてしまうことがあります。大事な記録は、下の「バックアップコード」で控えを取っておくのがおすすめです。広告・課金・外部通信はありません（リスニング音声は端末の読み上げ機能を使用します）。</p>' +
           '<h2>ホーム画面のアイコンについて（保護者の方へ）</h2>' +
