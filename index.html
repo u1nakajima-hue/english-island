@@ -395,20 +395,35 @@
         try {
           var vs = speechSynthesis.getVoices();
           enVoice = null;
+          var fallback = null;
           for (var i = 0; i < vs.length; i++) {
-            if (vs[i].lang && vs[i].lang.toLowerCase().indexOf("en") === 0) { enVoice = vs[i]; break; }
+            var v = vs[i];
+            if (!v.lang || v.lang.toLowerCase().indexOf("en") !== 0) continue;
+            if (!fallback) fallback = v;
+            if (v.lang.toLowerCase() === "en-us" && v.default) { enVoice = v; break; }
+            if (v.lang.toLowerCase() === "en-us" && v.localService) enVoice = v;
           }
+          if (!enVoice) enVoice = fallback;
         } catch(e){}
       }
       if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
       function speak(text, rate){
         if (!("speechSynthesis" in window)) return;
         try {
+          var busy = speechSynthesis.speaking || speechSynthesis.pending;
           speechSynthesis.cancel();
-          var u = new SpeechSynthesisUtterance(text);
-          u.lang = "en-US"; if (enVoice) u.voice = enVoice;
-          u.rate = rate || 0.88; u.pitch = 1.05;
-          speechSynthesis.speak(u);
+          try { speechSynthesis.resume(); } catch(e){}
+          /* iOS Safari では cancel の直後に speak すると再生が飲まれることがあるため、再生中だった場合は少し待つ */
+          setTimeout(function(){
+            try {
+              if (!enVoice) pickVoice();
+              var u = new SpeechSynthesisUtterance(text);
+              u.lang = "en-US"; if (enVoice) u.voice = enVoice;
+              u.rate = rate || 0.88; u.pitch = 1.05;
+              try { speechSynthesis.resume(); } catch(e){}
+              speechSynthesis.speak(u);
+            } catch(e){}
+          }, busy ? 150 : 0);
         } catch(e){}
       }
       function stopSpeak(){ if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch(e){} } }
@@ -1336,7 +1351,7 @@
           '<h1>べんきょうする</h1>' +
           '<h2>まちがえた もんだいの ふくしゅう</h2>' +
           '<button class="btn btn-gold" onclick="startReview()">❌ まちがいコース<span class="sub">' +
-            (missCount ? ('まちがえた もんだい ' + missCount + 'もん／コインは ふつうより +2まい おおいよ／今日 あと ' + playsLeft("review") + 'かい') : 'まちがえた もんだいは まだ ないよ') +
+            (missCount ? ('まちがえた もんだい ' + missCount + 'もん／コインは ふつうより +2まい おおいよ／0もんに なるまで なんどでも できるよ') : 'まちがえた もんだいは まだ ないよ') +
           '</span></button>' +
           '<h2>どの もんだい？</h2><div class="stack">' + catBtns + '</div>' +
           '<h2>むずかしさは？</h2><div class="stack">' + lvBtns + '</div>' +
@@ -1377,8 +1392,6 @@
             '<button class="btn btn-pink" onclick="closeModal()">わかった！</button>');
           return;
         }
-        if (playsLeft("review") <= 0) { openModal('<div style="font-size:2.2rem">🌙</div><h2>今日は もう 3かい やったよ</h2><p>まちがいコースは また あした（あさ 5じから） できるよ。</p><button class="btn btn-pink" onclick="closeModal()">わかった！</button>'); return; }
-        usePlay("review");
         var picked = pool.slice(0, 5);
         SES = { items: picked.map(prep), i: 0, correctCount: 0, coinsEarned: 0, cat: "review", lv: 0, bonus: 2, review: true };
         renderQ();
@@ -1594,8 +1607,8 @@
           '<div class="card"><table class="stats"><tr><th>カテゴリ</th><th style="text-align:right">問題数</th><th style="text-align:right">正解</th><th style="text-align:right">正解率</th></tr>' + rows + '</table></div>' +
           '<hr class="divider">' +
           '<h2>このアプリについて（保護者の方へ）</h2>' +
-          '<p class="small">英検4級対策の学習アプリです。「やさしい」は英検5級の復習レベルから始まるよう設計しています。同じ問題でも、正解すれば毎回コインがもらえます。その代わり、カテゴリ（おまかせミックス・まちがいコースを含む）ごとに1日3回まで、かつ同じ難易度は1日1回まで（やさしい・ふつう・むずかしいを1回ずつ）しかスタートできず、回数は毎朝5時にリセットされます。単語と文法の一部は、語彙リストや文型から自動生成される問題で、開くたびに組み合わせが変わります。</p>' +
-          '<p class="small">「まちがいコース」は、この端末で一度でも間違えた問題だけを出題する復習コースです。間違えた回数が多い問題・最近間違えた問題が優先され、正解が続くと優先度が下がります。コインは通常コースより1問あたり+2枚多くもらえます（難易度により5／7／10枚）。1日3回までの回数制限は、まちがいコースにも適用されます。</p>' +
+          '<p class="small">英検4級対策の学習アプリです。「やさしい」は英検5級の復習レベルから始まるよう設計しています。同じ問題でも、正解すれば毎回コインがもらえます。その代わり、カテゴリ（おまかせミックスを含む）ごとに1日3回まで、かつ同じ難易度は1日1回まで（やさしい・ふつう・むずかしいを1回ずつ）しかスタートできず、回数は毎朝5時にリセットされます。単語と文法の一部は、語彙リストや文型から自動生成される問題で、開くたびに組み合わせが変わります。</p>' +
+          '<p class="small">「まちがいコース」は、この端末で一度でも間違えた問題だけを出題する復習コースです。間違えた回数が多い問題・最近間違えた問題が優先され、正解が続くと優先度が下がります。コインは通常コースより1問あたり+2枚多くもらえます（難易度により5／7／10枚）。「まちがいコース」は回数制限がなく、間違えた問題がなくなるまで何度でもできます。</p>' +
           '<p class="small">コイン・相棒の成長・学習記録は、この端末のブラウザ（localStorage）に自動保存されます（予備のコピーも同時に保存しています）。ただし、ブラウザのデータを消去した場合や、長い間開かなかった場合に、iPadの仕組みで消えてしまうことがあります。大事な記録は、下の「バックアップコード」で控えを取っておくのがおすすめです。広告・課金・外部通信はありません（リスニング音声は端末の読み上げ機能を使用します）。</p>' +
           '<h2>ホーム画面のアイコンについて（保護者の方へ）</h2>' +
           '<p class="small">ホーム画面のアイコンから開くとMuseのログイン画面になってしまう件は、共有リンク側のログイン確認が、ホーム画面アプリの開き方では引き継がれないために起きています。このページ側の設定だけでは解消できないため、お手数ですが、当面は<strong>Safariでリンクを開く開き方に統一</strong>してください（Safariのブックマークに入れておくと便利です）。</p>' +
