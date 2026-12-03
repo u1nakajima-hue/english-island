@@ -280,6 +280,7 @@
           qhist: {},            /* qid -> {last, tries, correct} */
           stats: { answered: 0, correct: 0, byCat: {}, byLv: {} },
           today: { date: "", answered: 0, correct: 0 },
+          dayPlays: { day: "", counts: {} },   /* カテゴリごとの 1日の かいすう（あさ5じ リセット） */
           lastPetDay: ""
         };
       }
@@ -334,6 +335,26 @@
       function rollToday(){
         var t = todayStr();
         if (S.today.date !== t) { S.today = { date: t, answered: 0, correct: 0 }; }
+      }
+      /* ---------- カテゴリごと 1日3かいまで（あさ5じ リセット） ---------- */
+      var DAILY_LIMIT = 3;
+      function studyDayStr(){
+        var d = new Date();
+        if (d.getHours() < 5) d.setDate(d.getDate() - 1); /* あさ5じ までは 前の日 あつかい */
+        return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      }
+      function rollDayPlays(){
+        var t = studyDayStr();
+        if (!S.dayPlays || S.dayPlays.day !== t) S.dayPlays = { day: t, counts: {} };
+      }
+      function playsLeft(cat){
+        rollDayPlays();
+        return Math.max(0, DAILY_LIMIT - (S.dayPlays.counts[cat] || 0));
+      }
+      function usePlay(cat){
+        rollDayPlays();
+        S.dayPlays.counts[cat] = (S.dayPlays.counts[cat] || 0) + 1;
+        save();
       }
       function stageIdx(){
         var gp = S.pet.gp, i = 0;
@@ -637,6 +658,25 @@
         {id:"l311",cat:"listen",lv:3,type:"listen",script:"I'm sorry I'm late. The train was very slow this morning. That's OK. The meeting starts at ten. Oh, good. We still have twenty minutes.",scriptView:"男の人： I'm sorry I'm late. The train was very slow this morning.\n女の人： That's OK. The meeting starts at ten.\n男の人： Oh, good. We still have twenty minutes.",q:"会議（かいぎ）は 何時（なんじ）に 始まりますか。",choices:["At ten.","At nine.","At ten thirty.","At twenty."],a:0,ex:"「The meeting starts at ten.（会議は 10時に 始まります）」と 言って いました。"},
         {id:"l312",cat:"listen",lv:3,type:"listen",script:"Would you like to join our tennis club? We practice every Tuesday and Friday. That sounds great. What do I need for practice?",scriptView:"女の子： Would you like to join our tennis club? We practice every Tuesday and Friday.\n男の子： That sounds great. What do I need for practice?",q:"会話の つづきとして 正しいものを えらぼう。",choices:["A racket and sports shoes.","Last Tuesday.","At the school gym.","For two hours."],a:0,ex:"「What do I need?（何が 必要ですか）」への 答えは A racket and sports shoes.「ラケットと 運動靴（うんどうぐつ）」です。"},
         {id:"l313",cat:"listen",lv:3,type:"listen",script:"Mom, can I go to Ken's house after school? Sure, but please come home by six. OK. I'll finish my homework at his house, too.",scriptView:"男の子： Mom, can I go to Ken's house after school?\nお母さん： Sure, but please come home by six.\n男の子： OK. I'll finish my homework at his house, too.",q:"男の子は 何時までに 家に 帰らなければ いけませんか。",choices:["By six.（6時）","By five.（5時）","By seven.（7時）","By eight.（8時）"],a:0,ex:"「please come home by six（6時までに 帰ってね）」と 言って いました。"}
+,
+        {id:"c107",cat:"conv",lv:1,type:"choice",q:"A: What day is it today?\nB: ___",choices:["It's Monday.","I'm fine.","It's raining.","At school."],a:0,ex:"今日は 何曜日（なんようび）？ には 曜日で 答えます。It's Monday.「月曜日です。」"},
+        {id:"c108",cat:"conv",lv:1,type:"choice",q:"A: Do you have a pen?\nB: ___",choices:["Yes, I do. Here you are.","Yes, I am.","Yes, it is.","Yes, I can."],a:0,ex:"Do you ...? の 質問（しつもん）には Yes, I do. と 答えます。Here you are. は「はい、どうぞ」です。"},
+        {id:"c207",cat:"conv",lv:2,type:"choice",q:"A: Can I use your dictionary?\nB: ___",choices:["Sure. Here you are.","Yes, I am.","No, thank you.","At the library."],a:0,ex:"Can I ...?「〜しても いいですか」への 快い 答えは Sure.「いいですよ」です。"},
+        {id:"c208",cat:"conv",lv:2,type:"choice",q:"A: How long does it take to get to the station?\nB: ___",choices:["About ten minutes by bus.","At three o'clock.","It's very far.","By train yesterday."],a:0,ex:"How long does it take? は「どのくらい 時間が かかりますか」。About ten minutes「約（やく）10分」です。"},
+        {id:"c307",cat:"conv",lv:3,type:"choice",q:"A: I'm sorry I'm late. The bus was delayed.\nB: ___",choices:["That's all right. Please sit down.","You're welcome.","See you later.","Yes, please."],a:0,ex:"謝（あやま）られた ときは That's all right.「大丈夫（だいじょうぶ）ですよ」と 答えます。"},
+        {id:"c308",cat:"conv",lv:3,type:"choice",q:"A: Would you like to join us for lunch?\nB: ___",choices:["Yes, I'd love to.","Yes, I like lunch.","No, I don't like.","I joined yesterday."],a:0,ex:"Would you like to ...? の 誘（さそ）いには Yes, I'd love to.「ぜひ そうしたいです」が 自然（しぜん）な 答えです。"},
+        {id:"r105",cat:"read",lv:1,type:"read",passage:"My name is Yui. I have a dog. His name is Pochi. Pochi is small and white. We play in the park every Sunday.",q:"What is the dog's name?",choices:["Pochi.","Yui.","Sunday.","White."],a:0,ex:"His name is Pochi. と あります。犬の 名前は ポチです。"},
+        {id:"r106",cat:"read",lv:1,type:"read",passage:"My name is Yui. I have a dog. His name is Pochi. Pochi is small and white. We play in the park every Sunday.",q:"When do they play in the park?",choices:["Every Sunday.","Every day.","In the morning.","On Saturday."],a:0,ex:"We play in the park every Sunday. 毎週（まいしゅう）日曜日に 公園で 遊びます。"},
+        {id:"r217",cat:"read",lv:2,type:"read",passage:"Tomorrow, Ken's school will have a sports day. Ken will run in the 100-meter race. He practiced every morning for a month. His family will come and watch him.",q:"What will Ken do at the sports day?",choices:["Run in a race.","Play soccer.","Sing a song.","Make lunch."],a:0,ex:"Ken will run in the 100-meter race. ケンは 100メートル走に 出ます。"},
+        {id:"r218",cat:"read",lv:2,type:"read",passage:"Tomorrow, Ken's school will have a sports day. Ken will run in the 100-meter race. He practiced every morning for a month. His family will come and watch him.",q:"How long did Ken practice?",choices:["For a month.","For a week.","For a year.","For two days."],a:0,ex:"He practiced every morning for a month. 1か月間（げつかん）、毎朝 練習（れんしゅう）しました。"},
+        {id:"r317",cat:"read",lv:3,type:"read",passage:"Recycling is important for our town. We separate cans, bottles, and paper every week. Last year, our town recycled 500 tons of paper. If we recycle more, we can keep our rivers clean.",q:"What does the town separate every week?",choices:["Cans, bottles, and paper.","Food and water.","Books and clothes.","Cars and bikes."],a:0,ex:"We separate cans, bottles, and paper every week. 缶（かん）・びん・紙を 分けています。"},
+        {id:"r318",cat:"read",lv:3,type:"read",passage:"Recycling is important for our town. We separate cans, bottles, and paper every week. Last year, our town recycled 500 tons of paper. If we recycle more, we can keep our rivers clean.",q:"Why does the town recycle?",choices:["To keep the rivers clean.","To make more paper.","To build new shops.","To sell bottles."],a:0,ex:"we can keep our rivers clean. リサイクルは 川を きれいに 保（たも）つためです。"},
+        {id:"l107",cat:"listen",lv:1,type:"listen",script:"I like apples. I eat one every morning.",q:"くだものは 何が 好きですか。",choices:["Apples.（りんご）","Bananas.（バナナ）","Oranges.（オレンジ）","Grapes.（ぶどう）"],a:0,ex:"「I like apples.（りんごが 好きです）」と 言って いました。"},
+        {id:"l108",cat:"listen",lv:1,type:"listen",script:"This is my sister. She is ten years old.",q:"妹（いもうと）さんは 何歳（なんさい）ですか。",choices:["Ten.（10歳）","Nine.（9歳）","Eleven.（11歳）","Eight.（8歳）"],a:0,ex:"「She is ten years old.（10歳です）」と 言って いました。"},
+        {id:"l207",cat:"listen",lv:2,type:"listen",script:"Excuse me, where is the post office? Go straight and turn left at the second corner. It's next to the bank.",q:"郵便局（ゆうびんきょく）は どこに ありますか。",choices:["Next to the bank.（銀行の となり）","Next to the station.（駅の となり）","Behind the school.（学校の うしろ）","In front of the park.（公園の まえ）"],a:0,ex:"「It's next to the bank.（銀行の 隣（となり）です）」と 言って いました。"},
+        {id:"l208",cat:"listen",lv:2,type:"listen",script:"I'm going to visit my cousins in Osaka this weekend. We'll go to a famous castle there.",q:"週末（しゅうまつ）に 何を しますか。",choices:["Visit cousins and see a castle.（いとこに 会い、お城を 見る）","Stay home and study.（家で 勉強する）","Play baseball.（野球をする）","Go to the beach.（海に 行く）"],a:0,ex:"「visit my cousins（いとこを 訪ねる）」「go to a famous castle（有名な お城に 行く）」と 言って いました。"},
+        {id:"l307",cat:"listen",lv:3,type:"listen",script:"If it rains tomorrow, the picnic will be canceled. Let's check the weather forecast tonight.",q:"明日（あした）雨が 降（ふ）ったら どうなりますか。",choices:["The picnic will be canceled.（ピクニックは 中止に なる）","The picnic will start early.（早く 始まる）","We will go by bus.（バスで 行く）","We will cook outside.（外で 料理する）"],a:0,ex:"「the picnic will be canceled（ピクニックは 中止に なります）」と 言って いました。"},
+        {id:"l308",cat:"listen",lv:3,type:"listen",script:"What did you do in Hokkaido? I went there two years ago and saw a lot of snow.",q:"北海道（ほっかいどう）に 行ったのは いつですか。",choices:["Two years ago.（2年前）","Last year.（去年）","Last month.（先月）","Three years ago.（3年前）"],a:0,ex:"「I went there two years ago.（2年前に 行きました）」と 言って いました。"}
       ];
 
       /* ---------- じどう せいせい ドリル（ぶんぽう） ---------- */
@@ -683,7 +723,175 @@
         });
         return out;
       }
-      var ALL_Q = BANK.concat(genQuestions());
+
+      /* ---------- じどう せいせい ドリル 2（たんご・ぶんぽう） ---------- */
+      function sampleFrom(arr, self){
+        var c = arr.filter(function(x){ return x !== self; });
+        shuffle(c);
+        return c.slice(0, 3);
+      }
+      var GEN_VOCAB = [
+        { lv:1, words:[["library","としょかん"],["station","えき"],["hospital","びょういん"],["breakfast","あさごはん"],["dinner","ばんごはん"],["weather","てんき"],["homework","しゅくだい"],["friend","ともだち"],["teacher","せんせい"],["school","がっこう"],["park","こうえん"],["river","かわ"],["mountain","やま"],["sea","うみ"],["sky","そら"],["rain","あめ"],["snow","ゆき"],["bird","とり"],["fish","さかな"],["book","ほん"],["bag","かばん"],["chair","いす"],["window","まど"],["morning","あさ"],["night","よる"],["today","きょう"],["tomorrow","あした"],["yesterday","きのう"],["happy","うれしい"],["sad","かなしい"],["busy","いそがしい"],["easy","かんたんな"],["difficult","むずかしい"],["delicious","おいしい"],["famous","ゆうめいな"],["big","おおきい"],["small","ちいさい"],["new","あたらしい"],["old","ふるい"],["hot","あつい"],["cold","さむい"]] },
+        { lv:2, words:[["important","たいせつな"],["necessary","ひつような"],["possible","かのうな"],["popular","にんきのある"],["interesting","おもしろい"],["excited","わくわくした"],["tired","つかれた"],["hungry","おなかがすいた"],["thirsty","のどがかわいた"],["ready","じゅんびができた"],["worried","しんぱいな"],["culture","ぶんか"],["history","れきし"],["nature","しぜん"],["season","きせつ"],["spring","はる"],["summer","なつ"],["autumn","あき"],["winter","ふゆ"],["festival","おまつり"],["trip","りょこう"],["ticket","きっぷ"],["map","ちず"],["camera","カメラ"],["computer","コンピュータ"],["letter","てがみ"],["news","ニュース"],["story","おはなし"],["question","しつもん"],["answer","こたえ"],["hobby","しゅみ"],["music","おんがく"],["movie","えいが"],["team","チーム"],["player","せんしゅ"],["world","せかい"],["country","くに"],["village","むら"],["island","しま"],["bridge","はし"],["building","たてもの"],["shop","みせ"],["restaurant","レストラン"],["kitchen","だいどころ"],["garden","にわ"],["animal","どうぶつ"],["elephant","ぞう"],["bear","くま"]] },
+        { lv:3, words:[["future","みらい"],["past","かこ"],["dream","ゆめ"],["hope","きぼう"],["health","けんこう"],["exercise","うんどう"],["practice","れんしゅう"],["experience","けいけん"],["memory","おもいで"],["promise","やくそく"],["secret","ひみつ"],["airport","くうこう"],["hotel","ホテル"],["passport","パスポート"],["present","プレゼント"],["birthday","たんじょうび"],["weekend","しゅうまつ"],["foreign","がいこくの"],["language","げんご"],["subject","かもく"],["science","りか"],["math","すうがく"],["decide","きめる"],["invite","しょうたいする"],["borrow","かりる"],["carry","はこぶ"],["climb","のぼる"],["collect","あつめる"],["build","たてる"],["choose","えらぶ"],["arrive","つく"],["return","かえす"],["grow","そだつ"],["break","こわす"],["leave","しゅっぱつする"],["become","なる"],["understand","わかる"],["remember","おぼえる"],["forget","わすれる"],["win","かつ"]] }
+      ];
+      var GEN_PAST2 = [
+        {v:"write", past:"wrote", sen:"I ___ a letter to my friend.", wrong:"writed", ing:"writing"},
+        {v:"read", past:"read", sen:"She ___ the book in one day.", wrong:"readed", ing:"reading", alt:"reads"},
+        {v:"swim", past:"swam", sen:"He ___ in the sea last summer.", wrong:"swimmed", ing:"swimming"},
+        {v:"run", past:"ran", sen:"They ___ to the station this morning.", wrong:"runned", ing:"running"},
+        {v:"come", past:"came", sen:"My uncle ___ to our house yesterday.", wrong:"comed", ing:"coming"},
+        {v:"take", past:"took", sen:"I ___ a lot of pictures on my trip.", wrong:"taked", ing:"taking"},
+        {v:"speak", past:"spoke", sen:"She ___ English with a tourist.", wrong:"speaked", ing:"speaking"},
+        {v:"teach", past:"taught", sen:"Mr. Tanaka ___ us math last year.", wrong:"teached", ing:"teaching"},
+        {v:"catch", past:"caught", sen:"He ___ the ball with one hand.", wrong:"catched", ing:"catching"},
+        {v:"give", past:"gave", sen:"I ___ her a birthday present.", wrong:"gived", ing:"giving"},
+        {v:"find", past:"found", sen:"We ___ a small cat near the park.", wrong:"finded", ing:"finding"},
+        {v:"drive", past:"drove", sen:"My father ___ to Nagoya last week.", wrong:"drived", ing:"driving"}
+      ];
+      var GEN_COMP2 = [
+        {adj:"small", comp:"smaller", sen:"A mouse is ___ than a cat.", wrong:"more small"},
+        {adj:"easy", comp:"easier", sen:"This question is ___ than that one.", wrong:"more easy", wrong2:"easyer"},
+        {adj:"busy", comp:"busier", sen:"My mother is ___ than my father.", wrong:"more busy", wrong2:"busyer"},
+        {adj:"strong", comp:"stronger", sen:"He is ___ than his brother.", wrong:"more strong"},
+        {adj:"cheap", comp:"cheaper", sen:"This pen is ___ than that one.", wrong:"more cheap"},
+        {adj:"early", comp:"earlier", sen:"I got up ___ than usual today.", wrong:"more early", wrong2:"earlyer"},
+        {adj:"kind", comp:"kinder", sen:"She is ___ than anyone else in our class.", wrong:"more kind"},
+        {adj:"clean", comp:"cleaner", sen:"This room is ___ than that one.", wrong:"more clean"}
+      ];
+      var GEN_SUPER = [
+        {adj:"tall", sup:"tallest", comp:"taller", sen:"He is the ___ student in our class.", wrong2:"most tall"},
+        {adj:"big", sup:"biggest", comp:"bigger", sen:"This is the ___ park in our city.", wrong2:"most big"},
+        {adj:"fast", sup:"fastest", comp:"faster", sen:"He is the ___ runner in his class.", wrong2:"most fast"},
+        {adj:"long", sup:"longest", comp:"longer", sen:"The Shinano is the ___ river in Japan.", wrong2:"most long"},
+        {adj:"good", sup:"best", comp:"better", sen:"She is the ___ singer in our school.", wrong2:"most good"},
+        {adj:"happy", sup:"happiest", comp:"happier", sen:"Today is the ___ day of my life.", wrong2:"most happy"},
+        {adj:"hot", sup:"hottest", comp:"hotter", sen:"August is the ___ month in Japan.", wrong2:"most hot"},
+        {adj:"cold", sup:"coldest", comp:"colder", sen:"January is the ___ month of the year.", wrong2:"most cold"}
+      ];
+      var GEN_GOING = [
+        {sen:"I ___ going to visit my friend tomorrow.", ch:["am","is","are","be"]},
+        {sen:"She ___ going to play the piano at the concert.", ch:["is","am","are","be"]},
+        {sen:"They ___ going to watch a movie tonight.", ch:["are","am","is","be"]},
+        {sen:"He ___ going to buy a new bike next week.", ch:["is","am","are","be"]},
+        {sen:"We ___ going to have a party on Sunday.", ch:["are","am","is","be"]},
+        {sen:"It ___ going to rain this afternoon.", ch:["is","am","are","be"]},
+        {sen:"You ___ going to be a great singer someday.", ch:["are","am","is","be"]},
+        {sen:"My sister ___ going to study in Canada next year.", ch:["is","am","are","be"]},
+        {sen:"I ___ going to read this book tonight.", ch:["am","is","are","be"]},
+        {sen:"The students ___ going to clean the classroom.", ch:["are","am","is","be"]}
+      ];
+      var GEN_HAVE = [
+        {sen:"He ___ to get up early every day.", ch:["has","have","does","is"]},
+        {sen:"I ___ to do my homework now.", ch:["have","has","does","is"]},
+        {sen:"She ___ to wear a uniform at school.", ch:["has","have","does","is"]},
+        {sen:"We ___ to clean our classroom today.", ch:["have","has","does","is"]},
+        {sen:"My father ___ to work on Sundays.", ch:["has","have","does","is"]},
+        {sen:"They ___ to practice soccer every day.", ch:["have","has","does","is"]},
+        {sen:"It is raining. You ___ to take an umbrella.", ch:["have","has","does","is"]},
+        {sen:"Ken ___ to finish his report today.", ch:["has","have","does","is"]}
+      ];
+      var GEN_SHOULD = [
+        "You are sick. You ___ go to bed early.",
+        "We have a test tomorrow. We ___ study hard tonight.",
+        "He has a toothache. He ___ see a dentist.",
+        "It is very cold. You ___ wear a warm coat.",
+        "She wants to be healthy. She ___ eat more vegetables.",
+        "You ___ not play games all day."
+      ];
+      var GEN_PASSIVE = [
+        {sen:"English ___ in many countries.", ch:["is spoken","is speak","speaks","speaking"]},
+        {sen:"This song ___ by many people.", ch:["is loved","is love","loves","loving"]},
+        {sen:"The bridge ___ in 1990.", ch:["was built","was build","builds","building"]},
+        {sen:"This book ___ by a famous writer.", ch:["was written","was write","writes","writing"]},
+        {sen:"Soccer ___ all over the world.", ch:["is played","is play","plays","playing"]},
+        {sen:"The room ___ every day.", ch:["is cleaned","is clean","cleans","cleaning"]},
+        {sen:"These cars ___ in Japan.", ch:["are made","are make","makes","making"]},
+        {sen:"Dinner ___ at six every day.", ch:["is eaten","is eat","eats","eating"]}
+      ];
+      var GEN_ASAS = [
+        {sen:"This bag is as ___ as that one.", ch:["heavy","heavier","more heavy","heaviest"]},
+        {sen:"She is as ___ as her mother.", ch:["tall","taller","more tall","tallest"]},
+        {sen:"My dog is as ___ as yours.", ch:["big","bigger","more big","biggest"]},
+        {sen:"This book is as ___ as that one.", ch:["interesting","more interesting","most interesting","interestinger"]},
+        {sen:"He runs as ___ as his brother.", ch:["fast","faster","more fast","fastest"]},
+        {sen:"This question is as ___ as the last one.", ch:["easy","easier","more easy","easiest"]}
+      ];
+      var GEN_TOVERB = [
+        {sen:"I want ___ the new museum.", ch:["to visit","visit","visits","visited"], lv:2, ex:"want to + もとの 形。「訪（おとず）れたい」です。"},
+        {sen:"We decided ___ at home today.", ch:["to stay","stay","stays","stayed"], lv:2, ex:"decide to + もとの 形。「家に いることに 決めた」です。"},
+        {sen:"She needs ___ her room.", ch:["to clean","clean","cleans","cleaned"], lv:2, ex:"need to + もとの 形。「掃除（そうじ）する 必要（ひつよう）がある」です。"},
+        {sen:"They are planning ___ to Hokkaido.", ch:["to travel","travel","travels","traveled"], lv:2, ex:"plan to + もとの 形。「旅行（りょこう）する 予定（よてい）」です。"},
+        {sen:"He hopes ___ a doctor someday.", ch:["to become","become","becomes","became"], lv:3, ex:"hope to + もとの 形。「医者（いしゃ）に なりたいと 願（ねが）う」です。"},
+        {sen:"I have a lot of homework ___ .", ch:["to do","do","does","did"], lv:3, ex:"「やるべき 宿題が たくさん ある」。名詞（めいし）の あとの to do は「〜する ための」という 意味です。"},
+        {sen:"She went to the library ___ a book.", ch:["to borrow","borrow","borrows","borrowed"], lv:3, ex:"「本を 借（か）りる ために 図書館へ 行った」。目的（もくてき）を あらわす to + もとの 形です。"},
+        {sen:"Please remember ___ the door.", ch:["to close","close","closes","closed"], lv:3, ex:"remember to + もとの 形。「閉（し）めるのを 忘（わす）れないで」です。"}
+      ];
+      function genQuestions2(){
+        var out = [];
+        GEN_VOCAB.forEach(function(g){
+          var jas = g.words.map(function(x){ return x[1]; });
+          var ens = g.words.map(function(x){ return x[0]; });
+          g.words.forEach(function(x){
+            var w = x[0], ja = x[1];
+            if (Math.random() < 0.5) {
+              out.push({ id:"gen-vocab-" + w, cat:"vocab", lv:g.lv, type:"choice", generated:true,
+                q:"「" + w + "」の いみは どれ？", choices:[ja].concat(sampleFrom(jas, ja)), a:0,
+                ex:w + " は「" + ja + "」という いみです。" });
+            } else {
+              out.push({ id:"gen-vocab-" + w, cat:"vocab", lv:g.lv, type:"choice", generated:true,
+                q:"「" + ja + "」は 英語（えいご）で どれ？", choices:[w].concat(sampleFrom(ens, w)), a:0,
+                ex:"「" + ja + "」は 英語で " + w + " です。" });
+            }
+          });
+        });
+        GEN_PAST2.forEach(function(g){
+          out.push({ id:"gen-past2-" + g.v, cat:"grammar", lv:2, type:"choice", generated:true,
+            q:g.sen, choices:[g.past, g.alt || g.v, g.wrong, g.ing], a:0,
+            ex:"過去（かこ）の ことは " + g.past + "。" + g.v + " の 過去は " + g.past + " です。" });
+        });
+        GEN_COMP2.forEach(function(g){
+          out.push({ id:"gen-comp2-" + g.adj, cat:"grammar", lv:2, type:"choice", generated:true,
+            q:g.sen, choices:[g.comp, g.adj, g.wrong, g.wrong2 || ("more " + g.comp)], a:0,
+            ex:"比（くら）べる ときは " + g.comp + " than ...。" + g.adj + " の 比べる 形は " + g.comp + " です。" });
+        });
+        GEN_SUPER.forEach(function(g, i){
+          out.push({ id:"gen-super-" + g.adj, cat:"grammar", lv:3, type:"choice", generated:true,
+            q:g.sen, choices:[g.sup, g.comp, g.adj, g.wrong2], a:0,
+            ex:"「いちばん〜」は the + " + g.sup + "。" + g.adj + " の いちばんの 形は " + g.sup + " です。" });
+        });
+        GEN_GOING.forEach(function(g, i){
+          out.push({ id:"gen-going-" + i, cat:"grammar", lv:2, type:"choice", generated:true,
+            q:g.sen, choices:g.ch, a:0,
+            ex:"be going to は「〜する つもり」。主語（しゅご）に 合った be動詞（どうし）を えらびます。" });
+        });
+        GEN_HAVE.forEach(function(g, i){
+          out.push({ id:"gen-have-" + i, cat:"grammar", lv:2, type:"choice", generated:true,
+            q:g.sen, choices:g.ch, a:0,
+            ex:"have to は「〜しなければ ならない」。He や She の ときは has to です。" });
+        });
+        GEN_SHOULD.forEach(function(s, i){
+          out.push({ id:"gen-should-" + i, cat:"grammar", lv:2, type:"choice", generated:true,
+            q:s, choices:["should","should to","must to","shoulds"], a:0,
+            ex:"should は「〜したほうが いい」。あとは 動詞（どうし）の もとの 形です。" });
+        });
+        GEN_PASSIVE.forEach(function(g, i){
+          out.push({ id:"gen-pass-" + i, cat:"grammar", lv:3, type:"choice", generated:true,
+            q:g.sen, choices:g.ch, a:0,
+            ex:"「〜される」の 文は be動詞（どうし）+ 過去分詞（かこぶんし）です。" });
+        });
+        GEN_ASAS.forEach(function(g, i){
+          out.push({ id:"gen-asas-" + i, cat:"grammar", lv:2, type:"choice", generated:true,
+            q:g.sen, choices:g.ch, a:0,
+            ex:"as ... as は「…と 同じくらい〜」。間（あいだ）には もとの 形が 入ります。" });
+        });
+        GEN_TOVERB.forEach(function(g, i){
+          out.push({ id:"gen-to-" + i, cat:"grammar", lv:g.lv, type:"choice", generated:true,
+            q:g.sen, choices:g.ch, a:0, ex:g.ex });
+        });
+        return out;
+      }
+      var ALL_Q = BANK.concat(genQuestions()).concat(genQuestions2());
       var CATS = {
         vocab:  { name:"たんご",       desc:"ことばの もんだい" },
         grammar:{ name:"ぶんぽう",     desc:"文の ルール" },
@@ -893,8 +1101,7 @@
         return esc(t).replace(/___/g, '<span class="blank">＿＿＿</span>').replace(/\n/g, "<br>");
       }
       function eligible(qid){
-        var h = S.qhist[qid];
-        return !(h && h.last && (Date.now() - h.last) < COOLDOWN_MS);
+        return true; /* クールダウンは はいし：せいかいすれば いつでも コインが もらえる（回数の せいげんは カテゴリごと） */
       }
       function cooldownLeftText(qid){
         var h = S.qhist[qid]; if (!h || !h.last) return "";
@@ -1059,7 +1266,7 @@
             (ownedIt ? '<span class="owned-tag">持ってるよ ✓</span>' :
               '<button class="price-btn" ' + (S.coins >= r.price ? 'onclick="buyRoom(\'' + r.id + '\')"' : "disabled") + '>🪙 ' + r.price + '</button>') + '</div>';
         }).join("") + '</div>';
-        html += '<p class="small soft" style="margin-top:20px">コインが たりない ときは、べんきょうして あつめよう。おなじ もんだいの コインは 24じかんに 1かいだけ もらえるよ。</p>';
+        html += '<p class="small soft" style="margin-top:20px">コインが たりない ときは、べんきょうして あつめよう。コインは せいかいする たびに もらえるよ。おなじ しゅるいは 1日に 3かい まで べんきょうできるよ。</p>';
         app.innerHTML = html;
         window.scrollTo(0, 0);
       }
@@ -1112,7 +1319,7 @@
         var catBtns = [{ k:"mix", name:"おまかせミックス", desc:"ぜんぶから バランスよく" }].concat(
           Object.keys(CATS).map(function(k){ return { k:k, name:CATS[k].name, desc:CATS[k].desc }; })
         ).map(function(c){
-          return '<button class="btn ' + (selCat === c.k ? "btn-pink" : "btn-ghost") + '" onclick="pickCat(\'' + c.k + '\')">' + c.name + '<span class="sub">' + c.desc + '</span></button>';
+          return '<button class="btn ' + (selCat === c.k ? "btn-pink" : "btn-ghost") + '" onclick="pickCat(\'' + c.k + '\')">' + c.name + '<span class="sub">' + c.desc + '／今日 あと ' + playsLeft(c.k) + 'かい</span></button>';
         }).join("");
         var lvBtns = [1, 2, 3].map(function(lv){
           return '<button class="btn ' + (selLv === lv ? "btn-mint" : "btn-ghost") + '" onclick="pickLv(' + lv + ')">' + LVS[lv].name +
@@ -1123,13 +1330,13 @@
           '<h1>べんきょうする</h1>' +
           '<h2>まちがえた もんだいの ふくしゅう</h2>' +
           '<button class="btn btn-gold" onclick="startReview()">❌ まちがいコース<span class="sub">' +
-            (missCount ? ('まちがえた もんだい ' + missCount + 'もん／コインは ふつうより +2まい おおいよ') : 'まちがえた もんだいは まだ ないよ') +
+            (missCount ? ('まちがえた もんだい ' + missCount + 'もん／コインは ふつうより +2まい おおいよ／今日 あと ' + playsLeft("review") + 'かい') : 'まちがえた もんだいは まだ ないよ') +
           '</span></button>' +
           '<h2>どの もんだい？</h2><div class="stack">' + catBtns + '</div>' +
           '<h2>むずかしさは？</h2><div class="stack">' + lvBtns + '</div>' +
           '<div style="height:18px"></div>' +
           '<button class="btn btn-gold" onclick="startSession()">▶ スタート（5もん）</button>' +
-          '<p class="small soft" style="margin-top:12px">おなじ もんだいは、せいかいしても 24じかん たたないと コインが もらえないよ（れんしゅうは できるよ）。</p>';
+          '<p class="small soft" style="margin-top:12px">おなじ しゅるいは 1日に 3かい まで できるよ（あさ 5じに リセットされるよ）。コインは せいかいする たびに もらえるよ。</p>';
         window.scrollTo(0, 0);
       }
       function pickCat(k){ selCat = k; sndPop(); renderStudyMenu(); }
@@ -1164,6 +1371,8 @@
             '<button class="btn btn-pink" onclick="closeModal()">わかった！</button>');
           return;
         }
+        if (playsLeft("review") <= 0) { openModal('<div style="font-size:2.2rem">🌙</div><h2>今日は もう 3かい やったよ</h2><p>まちがいコースは また あした（あさ 5じから） できるよ。</p><button class="btn btn-pink" onclick="closeModal()">わかった！</button>'); return; }
+        usePlay("review");
         var picked = pool.slice(0, 5);
         SES = { items: picked.map(prep), i: 0, correctCount: 0, coinsEarned: 0, cat: "review", lv: 0, bonus: 2, review: true };
         renderQ();
@@ -1187,6 +1396,8 @@
       function startSession(){
         var pool = ALL_Q.filter(function(q){ return (selCat === "mix" || q.cat === selCat) && q.lv === selLv; });
         if (!pool.length) { openModal('<h2>もんだいが ないよ</h2><p>べつの むずかしさを えらんでね。</p><button class="btn btn-pink" onclick="closeModal()">とじる</button>'); return; }
+        if (playsLeft(selCat) <= 0) { openModal('<div style="font-size:2.2rem">🌙</div><h2>今日は もう 3かい やったよ</h2><p>この しゅるいは また あした（あさ 5じから） できるよ。べつの しゅるいを やってみよう！</p><button class="btn btn-pink" onclick="closeModal()">わかった！</button>'); return; }
+        usePlay(selCat);
         shuffle(pool);
         pool.sort(function(a, b){ return (eligible(b.id) ? 1 : 0) - (eligible(a.id) ? 1 : 0); });
         var picked = pool.slice(0, 5);
@@ -1377,8 +1588,8 @@
           '<div class="card"><table class="stats"><tr><th>カテゴリ</th><th style="text-align:right">問題数</th><th style="text-align:right">正解</th><th style="text-align:right">正解率</th></tr>' + rows + '</table></div>' +
           '<hr class="divider">' +
           '<h2>このアプリについて（保護者の方へ）</h2>' +
-          '<p class="small">英検4級対策の学習アプリです。「やさしい」は英検5級の復習レベルから始まるよう設計しています。同じ問題でコインを再び獲得できるのは、正解から24時間経過後です（その間も練習はでき、子供の画面には「コインはおやすみ中」と表示されます）。</p>' +
-          '<p class="small">「まちがいコース」は、この端末で一度でも間違えた問題だけを出題する復習コースです。間違えた回数が多い問題・最近間違えた問題が優先され、正解が続くと優先度が下がります。コインは通常コースより1問あたり+2枚多くもらえます（難易度により5／7／10枚）。24時間のクールダウンは通常コースと共通です。</p>' +
+          '<p class="small">英検4級対策の学習アプリです。「やさしい」は英検5級の復習レベルから始まるよう設計しています。同じ問題でも、正解すれば毎回コインがもらえます。その代わり、カテゴリ（おまかせミックス・まちがいコースを含む）ごとに1日3回までしかスタートできず、回数は毎朝5時にリセットされます。単語と文法の一部は、語彙リストや文型から自動生成される問題で、開くたびに組み合わせが変わります。</p>' +
+          '<p class="small">「まちがいコース」は、この端末で一度でも間違えた問題だけを出題する復習コースです。間違えた回数が多い問題・最近間違えた問題が優先され、正解が続くと優先度が下がります。コインは通常コースより1問あたり+2枚多くもらえます（難易度により5／7／10枚）。1日3回までの回数制限は、まちがいコースにも適用されます。</p>' +
           '<p class="small">コイン・相棒の成長・学習記録は、この端末のブラウザ（localStorage）に自動保存されます（予備のコピーも同時に保存しています）。ただし、ブラウザのデータを消去した場合や、長い間開かなかった場合に、iPadの仕組みで消えてしまうことがあります。大事な記録は、下の「バックアップコード」で控えを取っておくのがおすすめです。広告・課金・外部通信はありません（リスニング音声は端末の読み上げ機能を使用します）。</p>' +
           '<h2>ホーム画面のアイコンについて（保護者の方へ）</h2>' +
           '<p class="small">ホーム画面のアイコンから開くとMuseのログイン画面になってしまう件は、共有リンク側のログイン確認が、ホーム画面アプリの開き方では引き継がれないために起きています。このページ側の設定だけでは解消できないため、お手数ですが、当面は<strong>Safariでリンクを開く開き方に統一</strong>してください（Safariのブックマークに入れておくと便利です）。</p>' +
